@@ -1,0 +1,17 @@
+# .NET build output
+**/bin/
+**/obj/
+*.user
+*.suo
+
+# Angular and Node output
+JSONGUI.Client/node_modules/
+JSONGUI.Client/.angular/
+JSONGUI.Client/dist/
+JSONGUI.Client/coverage/
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

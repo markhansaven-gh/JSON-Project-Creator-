@@ -1,0 +1,63 @@
+<div class="app-shell">
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="JSON Project Creator home"><span class="brand-mark">&#123; &#125;</span><span><strong>JSON Project Creator</strong><small>Project data studio</small></span></a>
+    <div class="topbar-actions">
+      <span class="api-status" [class.offline]="!!errorMessage && projects.length === 0"><i></i>{{ errorMessage && projects.length === 0 ? 'API offline' : 'API connected' }}</span>
+      <button class="button ghost compact" type="button" (click)="downloadJson()" [disabled]="!projects.length">↓ Export JSON</button>
+      <button class="button primary compact" type="button" (click)="newProject()">＋ New project</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="sidebar">
+      <div class="sidebar-heading"><div><span class="eyebrow">Workspace</span><h1>Projects</h1></div><button class="icon-button" type="button" title="Reload projects" aria-label="Reload projects" (click)="refresh()" [disabled]="isLoading"><span [class.spinning]="isLoading">↻</span></button></div>
+      <label class="search-field"><span [class.spinning]="isSearching">{{ isSearching ? '↻' : '⌕' }}</span><input type="search" [ngModel]="searchTerm" (ngModelChange)="onSearchChange($event)" placeholder="Search projects..." aria-label="Search projects">@if (searchTerm) {<button type="button" (click)="clearSearch()" aria-label="Clear search">×</button>}</label>
+      <label class="filter-field"><span>Filter</span><select [(ngModel)]="categoryFilter" aria-label="Filter by category"><option value="All">All categories</option>@for (category of categories; track category.value) {<option [value]="category.value">{{ category.label }}</option>}</select></label>
+      <div class="project-count"><span>{{ filteredProjects.length }} {{ filteredProjects.length === 1 ? 'record' : 'records' }}</span><span>JSON</span></div>
+      <div class="project-list" aria-live="polite">
+        @if (isLoading && !projects.length) {
+          @for (item of [1, 2, 3]; track item) {<div class="skeleton-card"><i></i><i></i><i></i></div>}
+        } @else if (!filteredProjects.length) {
+          <div class="empty-state"><span>&#123; &#125;</span><strong>No projects found</strong><p>Try a different filter or create a new record.</p></div>
+        } @else {
+          @for (project of filteredProjects; track trackById($index, project)) {
+            <button class="project-card" type="button" [class.active]="!isCreating && selectedProject?.id === project.id" (click)="selectProject(project)">
+              <span class="project-icon">{{ project.name.charAt(0).toUpperCase() || '#' }}</span>
+              <span class="project-card-copy"><strong>{{ project.name }}</strong><small>{{ typeLabel(project.projectType) }}</small><em>{{ categoryLabel(project.projectCategory) }}</em></span><span class="chevron">›</span>
+            </button>
+          }
+        }
+      </div>
+      <div class="sidebar-footer"><span><b>{{ projects.length }}</b> total records</span><span>Port 5152</span></div>
+    </aside>
+
+    <section class="editor-area">
+      @if (selectedProject) {
+        <div class="editor-header"><div><span class="eyebrow">{{ isCreating ? 'New record' : 'Record #' + selectedProject.id }}</span><h2>{{ isCreating ? 'Create a project' : selectedProject.name }}</h2><p>{{ isCreating ? 'Add a clean, structured entry to your JSON data.' : 'Edit the fields below, then save your changes.' }}</p></div><span class="record-badge">{{ isCreating ? 'DRAFT' : 'ID ' + selectedProject.id }}</span></div>
+        @if (errorMessage) {<div class="notice error" role="alert"><span>!</span>{{ errorMessage }}</div>}
+        @if (successMessage) {<div class="notice success" role="status"><span>✓</span>{{ successMessage }}</div>}
+        <div class="editor-grid">
+          <form class="form-panel" (ngSubmit)="saveProject()" #projectForm="ngForm">
+            <div class="section-title"><span>01</span><div><h3>Project identity</h3><p>The core fields used to classify this record.</p></div></div>
+            <label class="field full"><span>Project name <b>*</b></span><input name="name" [(ngModel)]="selectedProject.name" maxlength="255" required placeholder="e.g. Portfolio redesign"><small>{{ selectedProject.name.length }}/255</small></label>
+            <div class="field-row">
+              <label class="field"><span>Category <b>*</b></span><select name="category" [(ngModel)]="selectedProject.projectCategory" (ngModelChange)="onCategoryChange()" required>@for (category of categories; track category.value) {<option [value]="category.value">{{ category.label }}</option>}</select></label>
+              <label class="field"><span>Project type <b>*</b></span><select name="type" [(ngModel)]="selectedProject.projectType" required>@for (type of availableProjectTypes; track type.value) {<option [value]="type.value">{{ type.label }}</option>}</select></label>
+            </div>
+            <div class="section-title second"><span>02</span><div><h3>Project story</h3><p>Give the record enough context to be useful.</p></div></div>
+            <label class="field full"><span>Short synopsis <b>*</b></span><textarea name="synopsis" [(ngModel)]="selectedProject.shortSynopsis" maxlength="255" required rows="3" placeholder="A concise summary of the project..."></textarea><small>{{ selectedProject.shortSynopsis.length }}/255</small></label>
+            <label class="field full"><span>Description <b>*</b></span><textarea name="description" [(ngModel)]="selectedProject.description" maxlength="255" required rows="6" placeholder="Describe the goals, work, and outcome..."></textarea><small>{{ selectedProject.description.length }}/255</small></label>
+            <div class="form-actions"><button class="button danger" type="button" (click)="deleteProject()" [disabled]="!canDelete || isSaving">Delete</button><span class="action-spacer"></span><button class="button ghost" type="button" (click)="resetEditor()" [disabled]="isSaving">Reset</button><button class="button primary" type="submit" [disabled]="projectForm.invalid || isSaving">{{ isSaving ? 'Saving…' : (isCreating ? 'Create project' : 'Save changes') }}</button></div>
+          </form>
+          <aside class="preview-panel">
+            <div class="preview-header"><div><span class="live-dot"></span><strong>Live JSON</strong></div><button type="button" (click)="copyJson()">{{ copied ? 'Copied!' : 'Copy' }}</button></div>
+            <pre><code>{{ jsonPreview }}</code></pre>
+            <div class="preview-note"><span>i</span><p><strong>Live preview</strong>Updates instantly as you edit. Save to write changes to <code>data.json</code>.</p></div>
+          </aside>
+        </div>
+      } @else {
+        <div class="welcome-state"><span>&#123; &#125;</span><h2>Start New Project...</h2><p>Select a project from the sidebar or create a new record to begin.</p><button class="button primary" type="button" (click)="newProject()">＋ New project</button>@if (errorMessage) {<div class="notice error" role="alert"><span>!</span>{{ errorMessage }}</div>}</div>
+      }
+    </section>
+  </main>
+</div>

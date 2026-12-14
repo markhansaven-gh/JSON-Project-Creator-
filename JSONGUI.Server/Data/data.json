@@ -1,0 +1,18 @@
+﻿[
+  {
+    "Id": 0,
+    "ProjectCategory": "DesignAndProgramming",
+    "ProjectType": "FullStackApplication",
+    "Name": "ROOTNAME",
+    "ShortSynopsis": "This is the Root Project, do not use this at 0.",
+    "Description": "This is the long description for the Root Project."
+  },
+  {
+    "Id": 1,
+    "ProjectCategory": "Music",
+    "ProjectType": "MusicComposition",
+    "Name": "Music Composition Project",
+    "ShortSynopsis": "Music Composition Project #54",
+    "Description": "An orchestral composition."
+  }
+]
